@@ -1,4 +1,4 @@
-﻿export const Footer = () => {
+export const Footer = () => {
   return (
 <>
  
@@ -19,8 +19,7 @@
               </div>
               <div className="widget-short_desc">
                 <p>
-                  We are a team of designers and developers that create high
-                  quality HTML Template &amp; Woocommerce, Shopify Theme.
+                  Chúng tôi chuyên cung cấp các mẫu trang sức thiết kế cao cấp, được chế tác thủ công tinh xảo nhất, đem lại sự sang trọng và quý phái.
                 </p>
               </div>
               <div className="hiraola-social_link">
@@ -74,21 +73,21 @@
               <div className="row">
                 <div className="col-lg-3">
                   <div className="footer-widgets_title">
-                    <h6>Product</h6>
+                    <h6>Sản phẩm</h6>
                   </div>
                   <div className="footer-widgets">
                     <ul>
                       <li>
-                        <a href="#">Prices drop</a>
+                        <a href="#">Sản phẩm giảm giá</a>
                       </li>
                       <li>
-                        <a href="#">New products</a>
+                        <a href="#">Sản phẩm mới nhất</a>
                       </li>
                       <li>
-                        <a href="#">Best sales</a>
+                        <a href="#">Bán chạy nhất</a>
                       </li>
                       <li>
-                        <a href="#">Contact us</a>
+                        <a href="#">Liên hệ với chúng tôi</a>
                       </li>
                     </ul>
                   </div>
@@ -96,18 +95,17 @@
                 <div className="col-lg-5">
                   <div className="footer-widgets_info">
                     <div className="footer-widgets_title">
-                      <h6>About Us</h6>
+                      <h6>Về chúng tôi</h6>
                     </div>
                     <div className="widgets-essential_stuff">
                       <ul>
                         <li className="hiraola-address">
                           <i className="ion-ios-location" />
-                          <span>Address:</span> The Barn, Ullenhall, Henley in
-                          Arden B578 5CC, England
+                          <span>Địa chỉ:</span> Số 123 Đường Cầu Giấy, Quận Cầu Giấy, Hà Nội, Việt Nam
                         </li>
                         <li className="hiraola-phone">
                           <i className="ion-ios-telephone" />
-                          <span>Call Us:</span>{" "}
+                          <span>Điện thoại:</span>{" "}
                           <a href="tel://+123123321345">+123 321 345</a>
                         </li>
                         <li className="hiraola-email">
@@ -124,12 +122,11 @@
                 <div className="col-lg-4">
                   <div className="instagram-container footer-widgets_area">
                     <div className="footer-widgets_title">
-                      <h6>Sign Up For Newslatter</h6>
+                      <h6>Đăng ký nhận ưu đãi</h6>
                     </div>
                     <div className="widget-short_desc">
                       <p>
-                        Subscribe to our newsletters now and stay up-to-date
-                        with new collections
+                        Hãy đăng ký nhận tin của chúng tôi để cập nhật những mẫu trang sức mới nhất và sớm nhất.
                       </p>
                     </div>
                     <div className="newsletter-form_wrap">
@@ -139,9 +136,8 @@
                           id="mc-email"
                           type="email"
                           autoComplete="off"
-                          name="Enter Your Email"
-                          defaultValue="Enter Your Email"
-
+                          name="Nhập email của bạn"
+                          placeholder="Nhập email của bạn..."
                          />
                         <button className="newsletter-btn" id="mc-submit">
                           <i className="ion-android-mail" />
@@ -170,61 +166,61 @@
               <div className="footer-links">
                 <ul>
                   <li>
-                    <a href="#">Online Shopping</a>
+                    <a href="#">Mua sắm trực tuyến</a>
                   </li>
                   <li>
-                    <a href="#">Promotions</a>
+                    <a href="#">Khuyến mãi</a>
                   </li>
                   <li>
-                    <a href="#">My Orders</a>
+                    <a href="#">Đơn hàng của tôi</a>
                   </li>
                   <li>
-                    <a href="#">Help</a>
+                    <a href="#">Trợ giúp</a>
                   </li>
                   <li>
-                    <a href="#">Customer Service</a>
+                    <a href="#">Chăm sóc khách hàng</a>
                   </li>
                   <li>
-                    <a href="#">Support</a>
+                    <a href="#">Hỗ trợ</a>
                   </li>
                   <li>
-                    <a href="#">Most Populars</a>
+                    <a href="#">Phổ biến nhất</a>
                   </li>
                   <li>
-                    <a href="#">New Arrivals</a>
+                    <a href="#">Hàng mới về</a>
                   </li>
                   <li>
-                    <a href="#">Special Products</a>
+                    <a href="#">Sản phẩm đặc biệt</a>
                   </li>
                   <li>
-                    <a href="#">Manufacturers</a>
+                    <a href="#">Nhà sản xuất</a>
                   </li>
                   <li>
-                    <a href="#">Our Stores</a>
+                    <a href="#">Cửa hàng của chúng tôi</a>
                   </li>
                   <li>
-                    <a href="#">Shipping</a>
+                    <a href="#">Giao hàng</a>
                   </li>
                   <li>
-                    <a href="#">Payments</a>
+                    <a href="#">Thanh toán</a>
                   </li>
                   <li>
-                    <a href="#">Warantee</a>
+                    <a href="#">Bảo hành</a>
                   </li>
                   <li>
-                    <a href="#">Refunds</a>
+                    <a href="#">Hoàn tiền</a>
                   </li>
                   <li>
-                    <a href="#">Checkout</a>
+                    <a href="#">Thanh toán</a>
                   </li>
                   <li>
-                    <a href="#">Discount</a>
+                    <a href="#">Chiết khấu</a>
                   </li>
                   <li>
-                    <a href="#">Refunds</a>
+                    <a href="#">Hoàn trả</a>
                   </li>
                   <li>
-                    <a href="#">Policy Shipping</a>
+                    <a href="#">Chính sách vận chuyển</a>
                   </li>
                 </ul>
               </div>
@@ -242,8 +238,7 @@
             <div className="col-lg-12">
               <div className="copyright">
                 <span>
-                  Copyright © 2022 <a href="index.html">Hiraola.</a> All rights
-                  reserved.
+                  Bản quyền © 2026 <a href="index.html">Hiraola.</a> Bảo lưu mọi quyền.
                 </span>
               </div>
             </div>

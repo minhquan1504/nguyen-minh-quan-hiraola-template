@@ -1,0 +1,22 @@
+[
+  {
+    "id": 1,
+    "name": "quan",
+    "email": "quan@gmail.com",
+    "phone": "0987654321",
+    "message": "ándnsandankjdnsa",
+    "createdAt": "2026-06-25T16:03:47.384Z",
+    "reply": "Test reply from script for actual admin",
+    "replyAt": "2026-06-28T01:21:07.578Z"
+  },
+  {
+    "id": 2,
+    "name": "quan quan",
+    "email": "quan111@gmail.com",
+    "phone": "0987654321",
+    "message": "dahjsbdjhbsahjkdbnjshkbndkjasnbjkndbkjsandjhkbsajkhbndasd",
+    "reply": "có vấn đề gì bro\n",
+    "replyAt": "2026-06-26T12:02:53.222Z",
+    "createdAt": "2026-06-26T11:54:34.013Z"
+  }
+]

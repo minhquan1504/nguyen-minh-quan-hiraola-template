@@ -1,3 +1,36 @@
+// Auto purge default mock cart/wishlist/user items on startup (their IDs are not UUIDs)
+try {
+  const isUUID = (id: any) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(id));
+
+  const rawCart = localStorage.getItem("cartItems");
+  if (rawCart) {
+    const items = JSON.parse(rawCart);
+    if (Array.isArray(items) && items.some(item => !isUUID(item.id))) {
+      localStorage.removeItem("cartItems");
+      localStorage.setItem("cartCount", "0");
+    }
+  }
+
+  const rawWish = localStorage.getItem("wishlistItems");
+  if (rawWish) {
+    const items = JSON.parse(rawWish);
+    if (Array.isArray(items) && items.some(item => !isUUID(item.id))) {
+      localStorage.removeItem("wishlistItems");
+      localStorage.setItem("wishlistCount", "0");
+    }
+  }
+
+  const rawUser = localStorage.getItem("hiraola_user");
+  if (rawUser) {
+    const user = JSON.parse(rawUser);
+    if (user && user.id && !isUUID(user.id)) {
+      localStorage.removeItem("hiraola_user");
+    }
+  }
+} catch (e) {
+  console.error("Purging mock store items error:", e);
+}
+
 export type StoreItem = {
   id: string;
   name: string;
@@ -13,8 +46,33 @@ const WISHLIST_KEY = "wishlistItems";
 const CART_KEY = "cartItems";
 const CHECKOUT_KEY = "checkoutItems";
 
+export const RATES = {
+  VND: 1,
+  USD: 25000,
+  GBP: 32000,
+};
+
+export function getCurrency(): "VND" | "USD" | "GBP" {
+  return (localStorage.getItem("hiraola_currency") as any) || "VND";
+}
+
+export function setCurrency(currency: "VND" | "USD" | "GBP") {
+  localStorage.setItem("hiraola_currency", currency);
+  window.dispatchEvent(new CustomEvent("currency-change", { detail: currency }));
+}
+
 export function formatPrice(price: number) {
-  return `£${price.toFixed(2)}`;
+  const currency = getCurrency();
+  const converted = price / RATES[currency];
+  
+  if (currency === "USD") {
+    return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(converted);
+  } else if (currency === "GBP") {
+    return new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP' }).format(converted);
+  } else {
+    // VND
+    return new Intl.NumberFormat('vi-VN').format(converted) + ' ₫';
+  }
 }
 
 function readItems(key: string): StoreItem[] {
@@ -42,6 +100,11 @@ export function getCartCount() {
 }
 
 export function addCartItem(item: CartItem) {
+  const user = getCurrentUser();
+  if (!user) {
+    window.dispatchEvent(new CustomEvent("show-login-modal", { detail: item }));
+    return null;
+  }
   const items = getCartItems();
   const exists = items.find((x) => x.id === item.id);
 
@@ -167,3 +230,43 @@ export function clearCartItems() {
   localStorage.setItem("cartCount", "0");
   window.dispatchEvent(new CustomEvent("cart-count-change", { detail: 0 }));
 }
+
+export type User = {
+  id: string | number;
+  firstName: string;
+  lastName: string;
+  email: string;
+  role: string;
+  phone?: string;
+  createdAt?: string;
+  password?: string;
+};
+
+const USER_KEY = "hiraola_user";
+
+export function getCurrentUser(): User | null {
+  try {
+    const raw = localStorage.getItem(USER_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function setCurrentUser(user: User | null) {
+  if (user) {
+    localStorage.setItem(USER_KEY, JSON.stringify(user));
+  } else {
+    localStorage.removeItem(USER_KEY);
+  }
+  window.dispatchEvent(new CustomEvent("user-state-change", { detail: user }));
+}
+
+export function logout() {
+  setCurrentUser(null);
+}
+
+export function showToast(message: string, type: "success" | "error" | "info" = "success") {
+  window.dispatchEvent(new CustomEvent("show-toast", { detail: { message, type } }));
+}
+

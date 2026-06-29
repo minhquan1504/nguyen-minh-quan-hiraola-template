@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { getCurrentUser } from "../utils/store";
 
 type ContactErrors = {
   name?: string;
@@ -8,10 +9,11 @@ type ContactErrors = {
 };
 
 export const Contact = () => {
+  const user = getCurrentUser();
   const [errors, setErrors] = useState<ContactErrors>({});
   const [successMessage, setSuccessMessage] = useState("");
 
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
     const form = event.currentTarget;
@@ -47,12 +49,27 @@ export const Contact = () => {
       return;
     }
 
-    setSuccessMessage(
-      `Thank you ${name}! We received your phone number ${phone}. We will contact you as soon as possible.`
-    );
-
-    form.reset();
+    try {
+      const response = await fetch("/api/contacts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, email, phone, message })
+      });
+      const data = await response.json();
+      if (response.ok && data.success) {
+        setSuccessMessage(
+          `Cảm ơn ${name}! Chúng tôi đã nhận được thông tin liên hệ của bạn qua số điện thoại ${phone}. Chúng tôi sẽ liên hệ lại sớm nhất có thể.`
+        );
+        form.reset();
+      } else {
+        setSuccessMessage(data.error || "Gửi liên hệ thất bại. Vui lòng thử lại sau.");
+      }
+    } catch (err) {
+      console.error(err);
+      setSuccessMessage("Lỗi kết nối đến server backend.");
+    }
   };
+
 
   return (
     <>
@@ -129,7 +146,12 @@ export const Contact = () => {
                       <label>
                         Your Name <span className="required">*</span>
                       </label>
-                      <input type="text" name="con_name" placeholder="Your name" />
+                      <input 
+                        type="text" 
+                        name="con_name" 
+                        placeholder="Your name" 
+                        defaultValue={user ? `${user.firstName} ${user.lastName}`.trim() : ""} 
+                      />
                       {errors.name && <p className="form-error">{errors.name}</p>}
                     </div>
 
@@ -141,6 +163,7 @@ export const Contact = () => {
                         type="tel"
                         name="con_phone"
                         placeholder="Example: 0912345678"
+                        defaultValue={user?.phone || ""}
                       />
                       {errors.phone && <p className="form-error">{errors.phone}</p>}
                     </div>
@@ -153,6 +176,7 @@ export const Contact = () => {
                         type="email"
                         name="con_email"
                         placeholder="example@gmail.com"
+                        defaultValue={user?.email || ""}
                       />
                       {errors.email && <p className="form-error">{errors.email}</p>}
                     </div>

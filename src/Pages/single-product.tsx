@@ -1,1808 +1,511 @@
+import { useState, useEffect } from "react";
+import { formatPrice, addCartItem, addWishlistItem, showToast } from "../utils/store";
+
+type Product = {
+  id: string;
+  name: string;
+  price: number;
+  gia_goc?: number;
+  image: string;
+  description: string;
+  category: string;
+  quantity: number;
+};
+
 export const singleProduct = () => {
-  return (
-    
-<>
-  {/* Begin Hiraola's Breadcrumb Area */}
-  <div className="breadcrumb-area">
-    <div className="container">
-      <div className="breadcrumb-content">
-        <h2>Single Product Type</h2>
-        <ul>
-          <li>
-            <a href="index.html">Home</a>
-          </li>
-          <li className="active">Single Product</li>
-        </ul>
+  const [product, setProduct] = useState<Product | null>(null);
+  const [relatedProducts, setRelatedProducts] = useState<Product[]>([]);
+  const [quantity, setQuantity] = useState(1);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const id = params.get("id");
+
+    fetch("/api/products")
+      .then((res) => res.json())
+      .then((data) => {
+        if (Array.isArray(data)) {
+          const found = data.find((p) => String(p.id) === id);
+          // Fallback to first product if no ID matches or is missing
+          const currentProduct = found || data[0] || null;
+          setProduct(currentProduct);
+
+          if (currentProduct) {
+            // Find products of same category, exclude the current product, and show top 6
+            const related = data
+              .filter((p) => p.category === currentProduct.category && String(p.id) !== String(currentProduct.id))
+              .slice(0, 6);
+            setRelatedProducts(related);
+          }
+        }
+        setLoading(false);
+      })
+      .catch((err) => {
+        console.error("Error fetching product details:", err);
+        setLoading(false);
+      });
+  }, [window.location.search]);
+
+  useEffect(() => {
+    if (!loading && product) {
+      // Reload main.js to initialize elevateZoom and Related Products slick carousel
+      window.dispatchEvent(new CustomEvent("reload-main-script"));
+    }
+  }, [loading, product]);
+
+  if (loading) {
+    return (
+      <div style={{ display: "flex", justifyContent: "center", alignItems: "center", minHeight: "450px", flexDirection: "column", gap: "15px" }}>
+        <div style={{ width: "50px", height: "50px", border: "5px solid #f3f3f3", borderTop: "5px solid #cda557", borderRadius: "50%", animation: "spin 1s linear infinite" }} />
+        <span style={{ fontSize: "16px", color: "#666", fontWeight: "600", fontFamily: "'Outfit', sans-serif" }}>Đang tải chi tiết sản phẩm...</span>
+        <style>{`
+          @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+          }
+        `}</style>
       </div>
-    </div>
-  </div>
-  {/* Hiraola's Breadcrumb Area End Here */}
-  {/* Begin Hiraola's Single Product Area */}
-  <div className="sp-area">
-    <div className="container">
-      <div className="sp-nav">
-        <div className="row">
-          <div className="col-lg-5 col-md-5">
-            <div className="sp-img_area">
-              <div className="zoompro-border">
-                <img
-                  className="zoompro"
-                  src="/assets/images/single-product/large-size/1.jpg"
-                  data-zoom-image="assets/images/single-product/large-size/1.jpg"
-                  alt="Hiraola's Product Image"
-                />
-              </div>
-              <div id="gallery" className="sp-img_slider">
-                <a
-                  className="active"
-                  data-image="assets/images/single-product/large-size/1.jpg"
-                  data-zoom-image="assets/images/single-product/large-size/1.jpg"
-                >
-                  <img
-                    src="/assets/images/single-product/small-size/1.jpg"
-                    alt="Hiraola's Product Image"
-                  />
-                </a>
-                <a
-                  data-image="assets/images/single-product/large-size/2.jpg"
-                  data-zoom-image="assets/images/single-product/large-size/2.jpg"
-                >
-                  <img
-                    src="/assets/images/single-product/small-size/2.jpg"
-                    alt="Hiraola's Product Image"
-                  />
-                </a>
-                <a
-                  data-image="assets/images/single-product/large-size/3.jpg"
-                  data-zoom-image="assets/images/single-product/large-size/3.jpg"
-                >
-                  <img
-                    src="/assets/images/single-product/small-size/3.jpg"
-                    alt="Hiraola's Product Image"
-                  />
-                </a>
-                <a
-                  data-image="assets/images/single-product/large-size/4.jpg"
-                  data-zoom-image="assets/images/single-product/large-size/4.jpg"
-                >
-                  <img
-                    src="/assets/images/single-product/small-size/4.jpg"
-                    alt="Hiraola's Product Image"
-                  />
-                </a>
-                <a
-                  data-image="assets/images/single-product/large-size/5.jpg"
-                  data-zoom-image="assets/images/single-product/large-size/5.jpg"
-                >
-                  <img
-                    src="/assets/images/single-product/small-size/5.jpg"
-                    alt="Hiraola's Product Image"
-                  />
-                </a>
-                <a
-                  data-image="assets/images/single-product/large-size/6.jpg"
-                  data-zoom-image="assets/images/single-product/large-size/6.jpg"
-                >
-                  <img
-                    src="/assets/images/single-product/small-size/6.jpg"
-                    alt="Hiraola's Product Image"
-                  />
-                </a>
-              </div>
-            </div>
+    );
+  }
+
+  if (!product) {
+    return (
+      <div className="container" style={{ padding: "80px 0", textAlign: "center", fontFamily: "'Outfit', sans-serif" }}>
+        <h3 style={{ fontWeight: "700" }}>Không tìm thấy sản phẩm</h3>
+        <p style={{ color: "#666", marginTop: "10px" }}>Sản phẩm bạn đang tìm kiếm không tồn tại hoặc đã bị xóa khỏi cơ sở dữ liệu.</p>
+        <a href="shop-left-sidebar.html" style={{ background: "#cda557", color: "#fff", padding: "10px 25px", display: "inline-block", marginTop: "20px", borderRadius: "4px", fontWeight: "600" }}>
+          Quay lại cửa hàng
+        </a>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      {/* Begin Hiraola's Breadcrumb Area */}
+      <div className="breadcrumb-area">
+        <div className="container">
+          <div className="breadcrumb-content">
+            <h2>Chi tiết sản phẩm</h2>
+            <ul>
+              <li>
+                <a href="index.html">Trang chủ</a>
+              </li>
+              <li className="active">{product.category}</li>
+            </ul>
           </div>
-          <div className="col-lg-7 col-md-7">
-            <div className="sp-content">
-              <div className="sp-heading">
-                <h5>
-                  <a href="#">JWDA Penant Lamp Brshed Steel</a>
-                </h5>
-              </div>
-              <span className="reference">Reference: demo_1</span>
-              <div className="rating-box">
-                <ul>
-                  <li>
-                    <i className="fa fa-star-of-david" />
-                  </li>
-                  <li>
-                    <i className="fa fa-star-of-david" />
-                  </li>
-                  <li>
-                    <i className="fa fa-star-of-david" />
-                  </li>
-                  <li>
-                    <i className="fa fa-star-of-david" />
-                  </li>
-                  <li className="silver-color">
-                    <i className="fa fa-star-of-david" />
-                  </li>
-                </ul>
-              </div>
-              <div className="sp-essential_stuff">
-                <ul>
-                  <li>
-                    EX Tax:{" "}
-                    <a href="javascript:void(0)">
-                      <span>£453.35</span>
-                    </a>
-                  </li>
-                  <li>
-                    Brands <a href="javascript:void(0)">Buxton</a>
-                  </li>
-                  <li>
-                    Product Code: <a href="javascript:void(0)">Product 16</a>
-                  </li>
-                  <li>
-                    Reward Points: <a href="javascript:void(0)">600</a>
-                  </li>
-                  <li>
-                    Availability: <a href="javascript:void(0)">In Stock</a>
-                  </li>
-                </ul>
-              </div>
-              <div className="product-size_box">
-                <span>Size</span>
-                <select className="myniceselect nice-select">
-                  <option value={1}>S</option>
-                  <option value={2}>M</option>
-                  <option value={3}>L</option>
-                  <option value={4}>XL</option>
-                </select>
-              </div>
-              <div className="quantity">
-                <label>Quantity</label>
-                <div className="cart-plus-minus">
-                  <input
-                    className="cart-plus-minus-box"
-                    defaultValue={1}
-                    type="text"
-                  />
-                  <div className="dec qtybutton">
-                    <i className="fa fa-angle-down" />
+        </div>
+      </div>
+      {/* Hiraola's Breadcrumb Area End Here */}
+
+      {/* Begin Hiraola's Single Product Area */}
+      <div className="sp-area">
+        <div className="container">
+          <div className="sp-nav">
+            <div className="row">
+              <div className="col-lg-5 col-md-5">
+                <div className="sp-img_area">
+                  <div className="zoompro-border" style={{ borderRadius: "12px", overflow: "hidden", border: "1px solid #eaeaea" }}>
+                    <img
+                      className="zoompro"
+                      src={product.image}
+                      data-zoom-image={product.image}
+                      alt={product.name}
+                      style={{ width: "100%", height: "450px", objectFit: "cover" }}
+                    />
                   </div>
-                  <div className="inc qtybutton">
-                    <i className="fa fa-angle-up" />
+                  <div id="gallery" className="sp-img_slider" style={{ marginTop: "15px" }}>
+                    <a
+                      className="active"
+                      data-image={product.image}
+                      data-zoom-image={product.image}
+                      style={{ cursor: "pointer", border: "1px solid #ddd", borderRadius: "6px", overflow: "hidden", display: "inline-block", marginRight: "10px" }}
+                    >
+                      <img
+                        src={product.image}
+                        alt={product.name}
+                        style={{ width: "80px", height: "80px", objectFit: "cover" }}
+                      />
+                    </a>
+                    <a
+                      data-image={product.image}
+                      data-zoom-image={product.image}
+                      style={{ cursor: "pointer", border: "1px solid #ddd", borderRadius: "6px", overflow: "hidden", display: "inline-block", marginRight: "10px" }}
+                    >
+                      <img
+                        src={product.image}
+                        alt={product.name}
+                        style={{ width: "80px", height: "80px", objectFit: "cover" }}
+                      />
+                    </a>
+                    <a
+                      data-image={product.image}
+                      data-zoom-image={product.image}
+                      style={{ cursor: "pointer", border: "1px solid #ddd", borderRadius: "6px", overflow: "hidden", display: "inline-block" }}
+                    >
+                      <img
+                        src={product.image}
+                        alt={product.name}
+                        style={{ width: "80px", height: "80px", objectFit: "cover" }}
+                      />
+                    </a>
                   </div>
                 </div>
               </div>
-              <div className="qty-btn_area">
-                <ul>
-                  <li>
-                    <a className="qty-cart_btn" href="cart.html">
-                      Add To Cart
-                    </a>
-                  </li>
-                  <li>
-                    <a
-                      className="qty-wishlist_btn"
-                      href="wishlist.html"
-                      data-bs-toggle="tooltip"
-                      title="Add To Wishlist"
-                    >
-                      <i className="ion-android-favorite-outline" />
-                    </a>
-                  </li>
-                  <li>
-                    <a
-                      className="qty-compare_btn"
-                      href="compare.html"
-                      data-bs-toggle="tooltip"
-                      title="Compare This Product"
-                    >
-                      <i className="ion-ios-shuffle-strong" />
-                    </a>
-                  </li>
-                </ul>
-              </div>
-              <div className="hiraola-tag-line">
-                <h6>Tags:</h6>
-                <a href="javascript:void(0)">Ring</a>,
-                <a href="javascript:void(0)">Necklaces</a>,
-                <a href="javascript:void(0)">Braid</a>
-              </div>
-              <div className="hiraola-social_link">
-                <ul>
-                  <li className="facebook">
-                    <a
-                      href="https://www.facebook.com"
-                      data-bs-toggle="tooltip"
-                      target="_blank"
-                      title="Facebook"
-                    >
-                      <i className="fab fa-facebook" />
-                    </a>
-                  </li>
-                  <li className="twitter">
-                    <a
-                      href="https://twitter.com"
-                      data-bs-toggle="tooltip"
-                      target="_blank"
-                      title="Twitter"
-                    >
-                      <i className="fab fa-twitter-square" />
-                    </a>
-                  </li>
-                  <li className="youtube">
-                    <a
-                      href="https://www.youtube.com"
-                      data-bs-toggle="tooltip"
-                      target="_blank"
-                      title="Youtube"
-                    >
-                      <i className="fab fa-youtube" />
-                    </a>
-                  </li>
-                  <li className="google-plus">
-                    <a
-                      href="https://www.plus.google.com/discover"
-                      data-bs-toggle="tooltip"
-                      target="_blank"
-                      title="Google Plus"
-                    >
-                      <i className="fab fa-google-plus" />
-                    </a>
-                  </li>
-                  <li className="instagram">
-                    <a
-                      href="https://rss.com"
-                      data-bs-toggle="tooltip"
-                      target="_blank"
-                      title="Instagram"
-                    >
-                      <i className="fab fa-instagram" />
-                    </a>
-                  </li>
-                </ul>
+              <div className="col-lg-7 col-md-7">
+                <div className="sp-content" style={{ paddingLeft: "15px" }}>
+                  <div className="sp-heading">
+                    <h5 style={{ fontFamily: "'Outfit', sans-serif", fontSize: "26px", fontWeight: "700", color: "#222" }}>
+                      <a href="#">{product.name}</a>
+                    </h5>
+                  </div>
+                  <span className="reference" style={{ display: "block", margin: "10px 0", color: "#888", fontSize: "13px" }}>
+                    Mã sản phẩm: <strong>{product.id.substring(0, 8).toUpperCase()}</strong>
+                  </span>
+                  
+                  <div className="rating-box" style={{ marginBottom: "15px" }}>
+                    <ul>
+                      <li><i className="fa fa-star-of-david" style={{ color: "#cda557" }} /></li>
+                      <li><i className="fa fa-star-of-david" style={{ color: "#cda557" }} /></li>
+                      <li><i className="fa fa-star-of-david" style={{ color: "#cda557" }} /></li>
+                      <li><i className="fa fa-star-of-david" style={{ color: "#cda557" }} /></li>
+                      <li><i className="fa fa-star-of-david" style={{ color: "#cda557" }} /></li>
+                    </ul>
+                  </div>
+
+                  <div className="price-box" style={{ margin: "20px 0", borderBottom: "1px solid #eee", paddingBottom: "20px" }}>
+                    <span className="new-price" style={{ fontSize: "32px", color: "#cda557", fontWeight: "700", fontFamily: "'Outfit', sans-serif" }}>
+                      {formatPrice(product.price)}
+                    </span>
+                    {product.gia_goc && product.gia_goc > product.price && (
+                      <span className="old-price" style={{ textDecoration: "line-through", color: "#aaa", marginLeft: "15px", fontSize: "18px" }}>
+                        {formatPrice(product.gia_goc)}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="sp-essential_stuff" style={{ marginBottom: "25px" }}>
+                    <ul style={{ listStyle: "none", padding: 0 }}>
+                      <li style={{ marginBottom: "8px", fontSize: "14px" }}>
+                        Thương hiệu: <a href="javascript:void(0)" style={{ color: "#cda557", fontWeight: "600" }}>Hiraola Premium</a>
+                      </li>
+                      <li style={{ marginBottom: "8px", fontSize: "14px" }}>
+                        Danh mục: <a href="javascript:void(0)" style={{ color: "#cda557", fontWeight: "600" }}>{product.category}</a>
+                      </li>
+                      <li style={{ marginBottom: "8px", fontSize: "14px" }}>
+                        Số lượng còn: <span style={{ fontWeight: "600", color: product.quantity > 0 ? "#28a745" : "#dc3545" }}>{product.quantity} sản phẩm</span>
+                      </li>
+                      <li style={{ marginBottom: "8px", fontSize: "14px" }}>
+                        Tình trạng: <span style={{ fontWeight: "600", color: product.quantity > 0 ? "#28a745" : "#dc3545" }}>{product.quantity > 0 ? "Còn hàng" : "Hết hàng"}</span>
+                      </li>
+                    </ul>
+                  </div>
+
+                  <div className="product-size_box" style={{ marginBottom: "25px" }}>
+                    <span style={{ fontSize: "14px", fontWeight: "600" }}>Kích cỡ (Size)</span>
+                    <select className="form-control" style={{ width: "120px", display: "inline-block", marginLeft: "15px", borderRadius: "4px" }}>
+                      <option value="S">S (Nhỏ)</option>
+                      <option value="M">M (Trung bình)</option>
+                      <option value="L">L (Lớn)</option>
+                    </select>
+                  </div>
+
+                  <div className="quantity" style={{ display: "flex", alignItems: "center", gap: "20px", flexWrap: "wrap" }}>
+                    <label style={{ fontSize: "14px", fontWeight: "600", margin: 0 }}>Số lượng</label>
+                    <div className="cart-plus-minus-react" style={{ display: "flex", alignItems: "center", border: "1px solid #ddd", borderRadius: "4px", overflow: "hidden", width: "120px" }}>
+                      <button
+                        onClick={() => setQuantity(q => Math.max(1, q - 1))}
+                        style={{ border: "none", background: "#f5f5f5", width: "35px", height: "40px", fontSize: "18px", cursor: "pointer", fontWeight: "bold" }}
+                      >
+                        -
+                      </button>
+                      <input
+                        className="cart-plus-minus-box"
+                        type="text"
+                        value={quantity}
+                        readOnly
+                        style={{ width: "50px", textAlign: "center", border: "none", height: "40px", fontSize: "15px", fontWeight: "600" }}
+                      />
+                      <button
+                        onClick={() => setQuantity(q => q + 1)}
+                        style={{ border: "none", background: "#f5f5f5", width: "35px", height: "40px", fontSize: "18px", cursor: "pointer", fontWeight: "bold" }}
+                      >
+                        +
+                      </button>
+                    </div>
+                    
+                    <div className="hiraola-group_btn" style={{ display: "flex", gap: "10px" }}>
+                      <a
+                        className="qty-cart_btn"
+                        href="#"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          const res = addCartItem({
+                            id: String(product.id),
+                            name: product.name,
+                            price: product.price,
+                            image: product.image,
+                            quantity: quantity,
+                          });
+                          if (res) {
+                            showToast(`Đã thêm "${product.name}" vào giỏ hàng!`);
+                          }
+                        }}
+                        style={{
+                          background: "#cda557",
+                          color: "#fff",
+                          padding: "12px 30px",
+                          borderRadius: "4px",
+                          fontWeight: "600",
+                          display: "inline-block",
+                          border: "1px solid #cda557",
+                          transition: "all 0.2s ease"
+                        }}
+                      >
+                        Thêm vào giỏ hàng
+                      </a>
+                      <a
+                        className="hiraola-add_compare"
+                        href="#"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          addWishlistItem({
+                            id: String(product.id),
+                            name: product.name,
+                            price: product.price,
+                            image: product.image,
+                            quantity: 1,
+                          });
+                          showToast(`Đã thêm "${product.name}" vào danh sách yêu thích!`);
+                        }}
+                        style={{
+                          background: "#fff",
+                          border: "1px solid #ddd",
+                          padding: "12px 15px",
+                          borderRadius: "4px",
+                          display: "inline-flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          cursor: "pointer"
+                        }}
+                        title="Thêm vào yêu thích"
+                      >
+                        <i className="ion-android-favorite-outline" style={{ fontSize: "20px", color: "#333" }} />
+                      </a>
+                    </div>
+                  </div>
+
+                </div>
               </div>
             </div>
           </div>
         </div>
       </div>
-    </div>
-  </div>
-  {/* Hiraola's Single Product Area End Here */}
-  {/* Begin Hiraola's Single Product Tab Area */}
-  <div className="hiraola-product-tab_area-2 sp-product-tab_area">
-    <div className="container">
-      <div className="row">
-        <div className="col-lg-12">
-          <div className="sp-product-tab_nav ">
-            <div className="product-tab">
-              <ul className="nav product-menu">
-                <li>
-                  <a
-                    className="active"
-                    data-bs-toggle="tab"
-                    href="#description"
-                  >
-                    <span>Description</span>
-                  </a>
-                </li>
-                <li>
-                  <a data-bs-toggle="tab" href="#specification">
-                    <span>Specification</span>
-                  </a>
-                </li>
-                <li>
-                  <a data-bs-toggle="tab" href="#reviews">
-                    <span>Reviews (1)</span>
-                  </a>
-                </li>
-              </ul>
-            </div>
-            <div className="tab-content hiraola-tab_content">
-              <div
-                id="description"
-                className="tab-pane active show"
-                role="tabpanel"
-              >
-                <div className="product-description">
-                  <ul>
+      {/* Hiraola's Single Product Area End Here */}
+
+      {/* Begin Hiraola's Single Product Tab Area */}
+      <div className="hiraola-product-tab_area-2 sp-product-tab_area" style={{ marginTop: "50px", borderTop: "1px solid #eee", paddingTop: "50px" }}>
+        <div className="container">
+          <div className="row">
+            <div className="col-lg-12">
+              <div className="sp-product-tab_nav">
+                <div className="product-tab">
+                  <ul className="nav product-menu">
                     <li>
-                      <strong>Karat Gold</strong>
-                      <span>
-                        24K gold is called pure gold or fine gold. (99.99% pure)
-                        The color of fine gold is a bright yellow with a bit of
-                        orange. Some say it is too soft for jewelry application,
-                        but high karat gold is commonly worn in some parts of
-                        the world, and it is growing in popularity in designer
-                        jewelry. Most will prefer karat golds for their
-                        engagement rings, because of the needed hardness to hold
-                        a gemstone.
-                      </span>
+                      <a className="active" data-bs-toggle="tab" href="#description">
+                        <span>Mô tả sản phẩm</span>
+                      </a>
                     </li>
                     <li>
-                      <strong>Gold Colors</strong>
-                      <span>
-                        The most popular color is yellow which is made by adding
-                        silver and some copper. The metals are melted together
-                        to form an alloy of the desired color and karat. It is
-                        very important that all the ingredients are pure and
-                        that the amounts of each are weighed very accurately to
-                        prevent porosity, which weakens the alloy.
-                      </span>
+                      <a data-bs-toggle="tab" href="#specification">
+                        <span>Thông số kỹ thuật</span>
+                      </a>
                     </li>
                     <li>
-                      <strong>White alloys</strong>
-                      <span>
-                        There are two kinds of White Gold: Nickel based and
-                        Palladium based. Some people are allergic to Nickel, so
-                        Palladium white gold is a good alternative. Palladium
-                        white gold is the only legal alloy in Europe. It also
-                        self burnishes and keeps a polish.
-                      </span>
-                    </li>
-                    <li>
-                      <strong>The Most Expensive Diamond Color</strong>
-                      <span>
-                        D colored diamonds are the rarest and most expensive of
-                        diamonds within the D-Z scale. Certain fancy colored
-                        diamonds will command the highest prices overall, and
-                        these will be discussed in separate tutorial. Many
-                        people enjoy diamonds in the near colorless range G-J,
-                        as they find a balance of size, clarity, and price to
-                        meet their needs.
-                      </span>
+                      <a data-bs-toggle="tab" href="#reviews">
+                        <span>Đánh giá (1)</span>
+                      </a>
                     </li>
                   </ul>
                 </div>
-              </div>
-              <div id="specification" className="tab-pane" role="tabpanel">
-                <table className="table table-bordered specification-inner_stuff">
-                  <tbody>
-                    <tr>
-                      <td colSpan={2}>
-                        <strong>Memory</strong>
-                      </td>
-                    </tr>
-                  </tbody>
-                  <tbody>
-                    <tr>
-                      <td>test 1</td>
-                      <td>8gb</td>
-                    </tr>
-                  </tbody>
-                  <tbody>
-                    <tr>
-                      <td colSpan={2}>
-                        <strong>Processor</strong>
-                      </td>
-                    </tr>
-                  </tbody>
-                  <tbody>
-                    <tr>
-                      <td>No. of Cores</td>
-                      <td>1</td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-              <div id="reviews" className="tab-pane" role="tabpanel">
-                <div className="tab-pane active" id="tab-review">
-                  <form className="form-horizontal" id="form-review">
-                    <div id="review">
-                      <table className="table table-striped table-bordered">
-                        <tbody>
-                          <tr>
-                            <td style={{ width: "50%" }}>
-                              <strong>Customer</strong>
-                            </td>
-                            <td className="text-right">25/04/2022</td>
-                          </tr>
-                          <tr>
-                            <td colSpan={2}>
-                              <p>Good product! Thank you very much</p>
-                              <div className="rating-box">
-                                <ul>
-                                  <li>
-                                    <i className="fa fa-star-of-david" />
-                                  </li>
-                                  <li>
-                                    <i className="fa fa-star-of-david" />
-                                  </li>
-                                  <li>
-                                    <i className="fa fa-star-of-david" />
-                                  </li>
-                                  <li>
-                                    <i className="fa fa-star-of-david" />
-                                  </li>
-                                  <li>
-                                    <i className="fa fa-star-of-david" />
-                                  </li>
-                                </ul>
-                              </div>
-                            </td>
-                          </tr>
-                        </tbody>
-                      </table>
+                <div className="tab-content hiraola-tab_content" style={{ marginTop: "25px" }}>
+                  <div id="description" className="tab-pane active show" role="tabpanel">
+                    <div className="product-description" style={{ fontSize: "15px", lineHeight: "1.8", color: "#555" }}>
+                      <p style={{ whiteSpace: "pre-line" }}>
+                        {product.description || "Mô tả sản phẩm đang được cập nhật. Sản phẩm trang sức cao cấp chế tác thủ công tinh xảo của thương hiệu Hiraola."}
+                      </p>
                     </div>
-                    <h2>Write a review</h2>
-                    <div className="form-group required">
-                      <div className="col-sm-12 p-0">
-                        <label>
-                          Your Email <span className="required">*</span>
-                        </label>
-                        <input
-                          className="review-input"
-                          type="email"
-                          name="con_email"
-                          id="con_email"
-                          required={true}
-                        />
+                  </div>
+                  
+                  <div id="specification" className="tab-pane" role="tabpanel">
+                    <table className="table table-bordered specification-inner_stuff" style={{ fontSize: "14px" }}>
+                      <tbody>
+                        <tr>
+                          <td style={{ width: "30%", fontWeight: "600" }}>Chất liệu</td>
+                          <td>Vàng / Bạc / Đá quý tự nhiên cao cấp</td>
+                        </tr>
+                        <tr>
+                          <td style={{ fontWeight: "600" }}>Xuất xứ</td>
+                          <td>Chế tác thủ công Việt Nam (Hiraola Premium)</td>
+                        </tr>
+                        <tr>
+                          <td style={{ fontWeight: "600" }}>Kích cỡ có sẵn</td>
+                          <td>S, M, L</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <div id="reviews" className="tab-pane" role="tabpanel">
+                    <div className="tab-pane active" id="tab-review">
+                      <div id="review">
+                        <table className="table table-striped table-bordered" style={{ fontSize: "14px" }}>
+                          <tbody>
+                            <tr>
+                              <td style={{ width: "50%" }}>
+                                <strong>Minh Quân (Khách hàng)</strong>
+                              </td>
+                              <td className="text-right">25/06/2026</td>
+                            </tr>
+                            <tr>
+                              <td colSpan={2}>
+                                <p>Sản phẩm rất đẹp và sáng lấp lánh, giao hàng nhanh đóng gói cẩn thận tinh xảo. Rất hài lòng!</p>
+                                <div className="rating-box">
+                                  <ul>
+                                    <li><i className="fa fa-star-of-david" style={{ color: "#cda557" }} /></li>
+                                    <li><i className="fa fa-star-of-david" style={{ color: "#cda557" }} /></li>
+                                    <li><i className="fa fa-star-of-david" style={{ color: "#cda557" }} /></li>
+                                    <li><i className="fa fa-star-of-david" style={{ color: "#cda557" }} /></li>
+                                    <li><i className="fa fa-star-of-david" style={{ color: "#cda557" }} /></li>
+                                  </ul>
+                                </div>
+                              </td>
+                            </tr>
+                          </tbody>
+                        </table>
                       </div>
                     </div>
-                    <div className="form-group required second-child">
-                      <div className="col-sm-12 p-0">
-                        <label className="control-label">
-                          Share your opinion
-                        </label>
-                        <textarea
-                          className="review-textarea"
-                          name="con_message"
-                          id="con_message"
-                          defaultValue={""}
-                        />
-                        <div className="help-block">
-                          <span className="text-danger">Note:</span> HTML is not
-                          translated!
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      {/* Hiraola's Single Product Tab Area End Here */}
+
+      {/* Begin Hiraola's Product Area Two (Related Products) */}
+      <div className="hiraola-product_area hiraola-product_area-2 section-space_add" style={{ borderTop: "1px solid #eee", marginTop: "50px", paddingTop: "50px" }}>
+        <div className="container">
+          <div className="row">
+            <div className="col-lg-12">
+              <div className="hiraola-section_title">
+                <h4 style={{ fontFamily: "'Outfit', sans-serif", fontWeight: "700" }}>Sản phẩm liên quan</h4>
+              </div>
+            </div>
+            <div className="col-lg-12">
+              <div className="hiraola-product_slider-3">
+                {relatedProducts.length === 0 ? (
+                  <p style={{ paddingLeft: "15px", color: "#666" }}>Không có sản phẩm liên quan nào khác trong danh mục này.</p>
+                ) : (
+                  relatedProducts.map((rp) => (
+                    <div className="slide-item" key={rp.id} style={{ padding: "0 10px" }}>
+                      <div className="single_product" style={{ border: "1px solid #f0f0f0", borderRadius: "12px", overflow: "hidden", background: "#fff", boxShadow: "0 5px 15px rgba(0,0,0,0.03)" }}>
+                        <div className="product-img" style={{ overflow: "hidden", position: "relative" }}>
+                          <a href={`single-product.html?id=${rp.id}`}>
+                            <img
+                              className="primary-img"
+                              src={rp.image}
+                              alt={rp.name}
+                              style={{ height: "230px", width: "100%", objectFit: "cover", transition: "transform 0.5s ease" }}
+                            />
+                          </a>
+                          <div className="add-actions">
+                            <ul>
+                              <li>
+                                <a
+                                  className="hiraola-add_cart"
+                                  href="cart.html"
+                                  data-product-id={rp.id}
+                                  data-product-name={rp.name}
+                                  data-product-price={rp.price}
+                                  data-product-image={rp.image}
+                                  onClick={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    const res = addCartItem({
+                                      id: String(rp.id),
+                                      name: rp.name,
+                                      price: rp.price,
+                                      image: rp.image,
+                                      quantity: 1,
+                                    });
+                                    if (res) {
+                                      showToast(`Đã thêm "${rp.name}" vào giỏ hàng!`);
+                                    }
+                                  }}
+                                  title="Thêm vào giỏ"
+                                >
+                                  <i className="ion-bag" />
+                                </a>
+                              </li>
+                              <li>
+                                <a
+                                  className="hiraola-add_compare"
+                                  href="wishlist.html"
+                                  data-product-id={rp.id}
+                                  data-product-name={rp.name}
+                                  data-product-price={rp.price}
+                                  data-product-image={rp.image}
+                                  onClick={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    addWishlistItem({
+                                      id: String(rp.id),
+                                      name: rp.name,
+                                      price: rp.price,
+                                      image: rp.image,
+                                      quantity: 1,
+                                    });
+                                    showToast(`Đã thêm "${rp.name}" vào danh sách yêu thích!`);
+                                  }}
+                                  title="Yêu thích"
+                                >
+                                  <i className="ion-android-favorite-outline" />
+                                </a>
+                              </li>
+                            </ul>
+                          </div>
+                        </div>
+                        <div className="hiraola-product_content" style={{ padding: "15px", textAlign: "center" }}>
+                          <div className="product-desc_info">
+                            <h6>
+                              <a 
+                                className="product-name" 
+                                href={`single-product.html?id=${rp.id}`}
+                                style={{ display: "block", textOverflow: "ellipsis", overflow: "hidden", whiteSpace: "nowrap", fontSize: "14px", fontWeight: "600", color: "#222" }}
+                              >
+                                {rp.name}
+                              </a>
+                            </h6>
+                            <div className="price-box" style={{ marginTop: "5px" }}>
+                              <span className="new-price" style={{ color: "#cda557", fontWeight: "700" }}>{formatPrice(rp.price)}</span>
+                            </div>
+                          </div>
                         </div>
                       </div>
                     </div>
-                    <div className="form-group last-child required">
-                      <div className="col-sm-12 p-0">
-                        <div className="your-opinion">
-                          <label>Your Rating</label>
-                          <span>
-                            <select className="star-rating">
-                              <option value={1}>1</option>
-                              <option value={2}>2</option>
-                              <option value={3}>3</option>
-                              <option value={4}>4</option>
-                              <option value={5}>5</option>
-                            </select>
-                          </span>
-                        </div>
-                      </div>
-                      <div className="hiraola-btn-ps_right">
-                        <a
-                          href="javascript:void(0)"
-                          className="hiraola-btn hiraola-btn_dark"
-                        >
-                          Continue
-                        </a>
-                      </div>
-                    </div>
-                  </form>
-                </div>
+                  ))
+                )}
               </div>
             </div>
           </div>
         </div>
       </div>
-    </div>
-  </div>
-  {/* Hiraola's Single Product Tab Area End Here */}
-  {/* Begin Hiraola's Product Area Two */}
-  <div className="hiraola-product_area hiraola-product_area-2 ">
-    <div className="container">
-      <div className="row">
-        <div className="col-lg-12">
-          <div className="hiraola-section_title">
-            <h4>Special Offer</h4>
-          </div>
-        </div>
-        <div className="col-lg-12">
-          <div className="hiraola-product_slider-3">
-            {/* Begin Hiraola's Slide Item Area */}
-            <div className="slide-item">
-              <div className="single_product">
-                <div className="product-img">
-                  <a href="single-product.html">
-                    <img
-                      className="primary-img"
-                      src="/assets/images/product/medium-size/1-1.jpg"
-                      alt="Hiraola's Product Image"
-                    />
-                    <img
-                      className="secondary-img"
-                      src="/assets/images/product/medium-size/1-2.jpg"
-                      alt="Hiraola's Product Image"
-                    />
-                  </a>
-                  <span className="sticker">New</span>
-                  <div className="add-actions">
-                    <ul>
-                      <li>
-                        <a
-                          className="hiraola-add_cart"
-                          href="cart.html"
-                          data-bs-toggle="tooltip"
-                          data-placement="top"
-                          title="Add To Cart"
-                        >
-                          <i className="ion-bag" />
-                        </a>
-                      </li>
-                      <li>
-                        <a
-                          className="hiraola-add_compare"
-                          href="compare.html"
-                          data-bs-toggle="tooltip"
-                          data-placement="top"
-                          title="Compare This Product"
-                        >
-                          <i className="ion-ios-shuffle-strong" />
-                        </a>
-                      </li>
-                      <li
-                        className="quick-view-btn"
-                        data-bs-toggle="modal"
-                        data-bs-target="#exampleModalCenter"
-                      >
-                        <a
-                          href="javascript:void(0)"
-                          data-bs-toggle="tooltip"
-                          data-placement="top"
-                          title="Quick View"
-                        >
-                          <i className="ion-eye" />
-                        </a>
-                      </li>
-                    </ul>
-                  </div>
-                </div>
-                <div className="hiraola-product_content">
-                  <div className="product-desc_info">
-                    <h6>
-                      <a className="product-name" href="single-product.html">
-                        Pendant, Made of White Pl...
-                      </a>
-                    </h6>
-                    <div className="price-box">
-                      <span className="new-price">£120.80</span>
-                    </div>
-                    <div className="additional-add_action">
-                      <ul>
-                        <li>
-                          <a
-                            className="hiraola-add_compare"
-                            href="wishlist.html"
-                            data-bs-toggle="tooltip"
-                            data-placement="top"
-                            title="Add To Wishlist"
-                          >
-                            <i className="ion-android-favorite-outline" />
-                          </a>
-                        </li>
-                      </ul>
-                    </div>
-                    <div className="rating-box">
-                      <ul>
-                        <li>
-                          <i className="fa fa-star-of-david" />
-                        </li>
-                        <li>
-                          <i className="fa fa-star-of-david" />
-                        </li>
-                        <li>
-                          <i className="fa fa-star-of-david" />
-                        </li>
-                        <li>
-                          <i className="fa fa-star-of-david" />
-                        </li>
-                        <li className="silver-color">
-                          <i className="fa fa-star-of-david" />
-                        </li>
-                      </ul>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-            {/* Hiraola's Slide Item Area End Here */}
-            {/* Begin Hiraola's Slide Item Area */}
-            <div className="slide-item">
-              <div className="single_product">
-                <div className="product-img">
-                  <a href="single-product.html">
-                    <img
-                      className="primary-img"
-                      src="/assets/images/product/medium-size/1-3.jpg"
-                      alt="Hiraola's Product Image"
-                    />
-                    <img
-                      className="secondary-img"
-                      src="/assets/images/product/medium-size/1-4.jpg"
-                      alt="Hiraola's Product Image"
-                    />
-                  </a>
-                  <span className="sticker">New</span>
-                  <div className="add-actions">
-                    <ul>
-                      <li>
-                        <a
-                          className="hiraola-add_cart"
-                          href="cart.html"
-                          data-bs-toggle="tooltip"
-                          data-placement="top"
-                          title="Add To Cart"
-                        >
-                          <i className="ion-bag" />
-                        </a>
-                      </li>
-                      <li>
-                        <a
-                          className="hiraola-add_compare"
-                          href="compare.html"
-                          data-bs-toggle="tooltip"
-                          data-placement="top"
-                          title="Compare This Product"
-                        >
-                          <i className="ion-ios-shuffle-strong" />
-                        </a>
-                      </li>
-                      <li
-                        className="quick-view-btn"
-                        data-bs-toggle="modal"
-                        data-bs-target="#exampleModalCenter"
-                      >
-                        <a
-                          href="javascript:void(0)"
-                          data-bs-toggle="tooltip"
-                          data-placement="top"
-                          title="Quick View"
-                        >
-                          <i className="ion-eye" />
-                        </a>
-                      </li>
-                    </ul>
-                  </div>
-                </div>
-                <div className="hiraola-product_content">
-                  <div className="product-desc_info">
-                    <h6>
-                      <a className="product-name" href="single-product.html">
-                        Swirl 1 Medium Pendant La...
-                      </a>
-                    </h6>
-                    <div className="price-box">
-                      <span className="new-price">£120.80</span>
-                    </div>
-                    <div className="additional-add_action">
-                      <ul>
-                        <li>
-                          <a
-                            className="hiraola-add_compare"
-                            href="wishlist.html"
-                            data-bs-toggle="tooltip"
-                            data-placement="top"
-                            title="Add To Wishlist"
-                          >
-                            <i className="ion-android-favorite-outline" />
-                          </a>
-                        </li>
-                      </ul>
-                    </div>
-                    <div className="rating-box">
-                      <ul>
-                        <li>
-                          <i className="fa fa-star-of-david" />
-                        </li>
-                        <li>
-                          <i className="fa fa-star-of-david" />
-                        </li>
-                        <li>
-                          <i className="fa fa-star-of-david" />
-                        </li>
-                        <li className="silver-color">
-                          <i className="fa fa-star-of-david" />
-                        </li>
-                        <li className="silver-color">
-                          <i className="fa fa-star-of-david" />
-                        </li>
-                      </ul>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-            {/* Hiraola's Slide Item Area End Here */}
-            {/* Begin Hiraola's Slide Item Area */}
-            <div className="slide-item">
-              <div className="single_product">
-                <div className="product-img">
-                  <a href="single-product.html">
-                    <img
-                      className="primary-img"
-                      src="/assets/images/product/medium-size/1-5.jpg"
-                      alt="Hiraola's Product Image"
-                    />
-                    <img
-                      className="secondary-img"
-                      src="/assets/images/product/medium-size/1-6.jpg"
-                      alt="Hiraola's Product Image"
-                    />
-                  </a>
-                  <span className="sticker-2">Sale</span>
-                  <div className="add-actions">
-                    <ul>
-                      <li>
-                        <a
-                          className="hiraola-add_cart"
-                          href="cart.html"
-                          data-bs-toggle="tooltip"
-                          data-placement="top"
-                          title="Add To Cart"
-                        >
-                          <i className="ion-bag" />
-                        </a>
-                      </li>
-                      <li>
-                        <a
-                          className="hiraola-add_compare"
-                          href="compare.html"
-                          data-bs-toggle="tooltip"
-                          data-placement="top"
-                          title="Compare This Product"
-                        >
-                          <i className="ion-ios-shuffle-strong" />
-                        </a>
-                      </li>
-                      <li
-                        className="quick-view-btn"
-                        data-bs-toggle="modal"
-                        data-bs-target="#exampleModalCenter"
-                      >
-                        <a
-                          href="javascript:void(0)"
-                          data-bs-toggle="tooltip"
-                          data-placement="top"
-                          title="Quick View"
-                        >
-                          <i className="ion-eye" />
-                        </a>
-                      </li>
-                    </ul>
-                  </div>
-                </div>
-                <div className="hiraola-product_content">
-                  <div className="product-desc_info">
-                    <h6>
-                      <a className="product-name" href="single-product.html">
-                        Work Lamp Silver Proin he...
-                      </a>
-                    </h6>
-                    <div className="price-box">
-                      <span className="new-price">£135.20</span>
-                    </div>
-                    <div className="additional-add_action">
-                      <ul>
-                        <li>
-                          <a
-                            className="hiraola-add_compare"
-                            href="wishlist.html"
-                            data-bs-toggle="tooltip"
-                            data-placement="top"
-                            title="Add To Wishlist"
-                          >
-                            <i className="ion-android-favorite-outline" />
-                          </a>
-                        </li>
-                      </ul>
-                    </div>
-                    <div className="rating-box">
-                      <ul>
-                        <li>
-                          <i className="fa fa-star-of-david" />
-                        </li>
-                        <li>
-                          <i className="fa fa-star-of-david" />
-                        </li>
-                        <li className="silver-color">
-                          <i className="fa fa-star-of-david" />
-                        </li>
-                        <li className="silver-color">
-                          <i className="fa fa-star-of-david" />
-                        </li>
-                        <li className="silver-color">
-                          <i className="fa fa-star-of-david" />
-                        </li>
-                      </ul>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-            {/* Hiraola's Slide Item Area End Here */}
-            {/* Begin Hiraola's Slide Item Area */}
-            <div className="slide-item">
-              <div className="single_product">
-                <div className="product-img">
-                  <a href="single-product.html">
-                    <img
-                      className="primary-img"
-                      src="/assets/images/product/medium-size/1-7.jpg"
-                      alt="Hiraola's Product Image"
-                    />
-                    <img
-                      className="secondary-img"
-                      src="/assets/images/product/medium-size/1-8.jpg"
-                      alt="Hiraola's Product Image"
-                    />
-                  </a>
-                  <span className="sticker">New</span>
-                  <div className="add-actions">
-                    <ul>
-                      <li>
-                        <a
-                          className="hiraola-add_cart"
-                          href="cart.html"
-                          data-bs-toggle="tooltip"
-                          data-placement="top"
-                          title="Add To Cart"
-                        >
-                          <i className="ion-bag" />
-                        </a>
-                      </li>
-                      <li>
-                        <a
-                          className="hiraola-add_compare"
-                          href="compare.html"
-                          data-bs-toggle="tooltip"
-                          data-placement="top"
-                          title="Compare This Product"
-                        >
-                          <i className="ion-ios-shuffle-strong" />
-                        </a>
-                      </li>
-                      <li
-                        className="quick-view-btn"
-                        data-bs-toggle="modal"
-                        data-bs-target="#exampleModalCenter"
-                      >
-                        <a
-                          href="javascript:void(0)"
-                          data-bs-toggle="tooltip"
-                          data-placement="top"
-                          title="Quick View"
-                        >
-                          <i className="ion-eye" />
-                        </a>
-                      </li>
-                    </ul>
-                  </div>
-                </div>
-                <div className="hiraola-product_content">
-                  <div className="product-desc_info">
-                    <h6>
-                      <a className="product-name" href="single-product.html">
-                        Work Lamp Silver Proin he...
-                      </a>
-                    </h6>
-                    <div className="price-box">
-                      <span className="new-price">£135.20</span>
-                    </div>
-                    <div className="additional-add_action">
-                      <ul>
-                        <li>
-                          <a
-                            className="hiraola-add_compare"
-                            href="wishlist.html"
-                            data-bs-toggle="tooltip"
-                            data-placement="top"
-                            title="Add To Wishlist"
-                          >
-                            <i className="ion-android-favorite-outline" />
-                          </a>
-                        </li>
-                      </ul>
-                    </div>
-                    <div className="rating-box">
-                      <ul>
-                        <li>
-                          <i className="fa fa-star-of-david" />
-                        </li>
-                        <li>
-                          <i className="fa fa-star-of-david" />
-                        </li>
-                        <li>
-                          <i className="fa fa-star-of-david" />
-                        </li>
-                        <li>
-                          <i className="fa fa-star-of-david" />
-                        </li>
-                        <li>
-                          <i className="fa fa-star-of-david" />
-                        </li>
-                      </ul>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-            {/* Hiraola's Slide Item Area End Here */}
-            {/* Begin Hiraola's Slide Item Area */}
-            <div className="slide-item">
-              <div className="single_product">
-                <div className="product-img">
-                  <a href="single-product.html">
-                    <img
-                      className="primary-img"
-                      src="/assets/images/product/medium-size/1-9.jpg"
-                      alt="Hiraola's Product Image"
-                    />
-                    <img
-                      className="secondary-img"
-                      src="/assets/images/product/medium-size/1-1.jpg"
-                      alt="Hiraola's Product Image"
-                    />
-                  </a>
-                  <span className="sticker-2">Sale</span>
-                  <div className="add-actions">
-                    <ul>
-                      <li>
-                        <a
-                          className="hiraola-add_cart"
-                          href="cart.html"
-                          data-bs-toggle="tooltip"
-                          data-placement="top"
-                          title="Add To Cart"
-                        >
-                          <i className="ion-bag" />
-                        </a>
-                      </li>
-                      <li>
-                        <a
-                          className="hiraola-add_compare"
-                          href="compare.html"
-                          data-bs-toggle="tooltip"
-                          data-placement="top"
-                          title="Compare This Product"
-                        >
-                          <i className="ion-ios-shuffle-strong" />
-                        </a>
-                      </li>
-                      <li
-                        className="quick-view-btn"
-                        data-bs-toggle="modal"
-                        data-bs-target="#exampleModalCenter"
-                      >
-                        <a
-                          href="javascript:void(0)"
-                          data-bs-toggle="tooltip"
-                          data-placement="top"
-                          title="Quick View"
-                        >
-                          <i className="ion-eye" />
-                        </a>
-                      </li>
-                    </ul>
-                  </div>
-                </div>
-                <div className="hiraola-product_content">
-                  <div className="product-desc_info">
-                    <h6>
-                      <a className="product-name" href="single-product.html">
-                        Vitra Sunburst Clock pret...
-                      </a>
-                    </h6>
-                    <div className="price-box">
-                      <span className="new-price">£1199.60</span>
-                    </div>
-                    <div className="additional-add_action">
-                      <ul>
-                        <li>
-                          <a
-                            className="hiraola-add_compare"
-                            href="wishlist.html"
-                            data-bs-toggle="tooltip"
-                            data-placement="top"
-                            title="Add To Wishlist"
-                          >
-                            <i className="ion-android-favorite-outline" />
-                          </a>
-                        </li>
-                      </ul>
-                    </div>
-                    <div className="rating-box">
-                      <ul>
-                        <li>
-                          <i className="fa fa-star-of-david" />
-                        </li>
-                        <li>
-                          <i className="fa fa-star-of-david" />
-                        </li>
-                        <li>
-                          <i className="fa fa-star-of-david" />
-                        </li>
-                        <li>
-                          <i className="fa fa-star-of-david" />
-                        </li>
-                        <li className="silver-color">
-                          <i className="fa fa-star-of-david" />
-                        </li>
-                      </ul>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-            {/* Hiraola's Slide Item Area End Here */}
-            {/* Begin Hiraola's Slide Item Area */}
-            <div className="slide-item">
-              <div className="single_product">
-                <div className="product-img">
-                  <a href="single-product.html">
-                    <img
-                      className="primary-img"
-                      src="/assets/images/product/medium-size/1-2.jpg"
-                      alt="Hiraola's Product Image"
-                    />
-                    <img
-                      className="secondary-img"
-                      src="/assets/images/product/medium-size/1-9.jpg"
-                      alt="Hiraola's Product Image"
-                    />
-                  </a>
-                  <span className="sticker">New</span>
-                  <div className="add-actions">
-                    <ul>
-                      <li>
-                        <a
-                          className="hiraola-add_cart"
-                          href="cart.html"
-                          data-bs-toggle="tooltip"
-                          data-placement="top"
-                          title="Add To Cart"
-                        >
-                          <i className="ion-bag" />
-                        </a>
-                      </li>
-                      <li>
-                        <a
-                          className="hiraola-add_compare"
-                          href="compare.html"
-                          data-bs-toggle="tooltip"
-                          data-placement="top"
-                          title="Compare This Product"
-                        >
-                          <i className="ion-ios-shuffle-strong" />
-                        </a>
-                      </li>
-                      <li
-                        className="quick-view-btn"
-                        data-bs-toggle="modal"
-                        data-bs-target="#exampleModalCenter"
-                      >
-                        <a
-                          href="javascript:void(0)"
-                          data-bs-toggle="tooltip"
-                          data-placement="top"
-                          title="Quick View"
-                        >
-                          <i className="ion-eye" />
-                        </a>
-                      </li>
-                    </ul>
-                  </div>
-                </div>
-                <div className="hiraola-product_content">
-                  <div className="product-desc_info">
-                    <h6>
-                      <a className="product-name" href="single-product.html">
-                        Light Inverted Pendant Qu...
-                      </a>
-                    </h6>
-                    <div className="price-box">
-                      <span className="new-price">£110.00</span>
-                      <span className="old-price">£110.00</span>
-                    </div>
-                    <div className="additional-add_action">
-                      <ul>
-                        <li>
-                          <a
-                            className="hiraola-add_compare"
-                            href="wishlist.html"
-                            data-bs-toggle="tooltip"
-                            data-placement="top"
-                            title="Add To Wishlist"
-                          >
-                            <i className="ion-android-favorite-outline" />
-                          </a>
-                        </li>
-                      </ul>
-                    </div>
-                    <div className="rating-box">
-                      <ul>
-                        <li>
-                          <i className="fa fa-star-of-david" />
-                        </li>
-                        <li>
-                          <i className="fa fa-star-of-david" />
-                        </li>
-                        <li>
-                          <i className="fa fa-star-of-david" />
-                        </li>
-                        <li>
-                          <i className="fa fa-star-of-david" />
-                        </li>
-                        <li>
-                          <i className="fa fa-star-of-david" />
-                        </li>
-                      </ul>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-            {/* Hiraola's Slide Item Area End Here */}
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-  {/* Hiraola's Product Area Two End Here */}
-  {/* Begin Hiraola's Product Area Two */}
-  <div className="hiraola-product_area hiraola-product_area-2 section-space_add">
-    <div className="container">
-      <div className="row">
-        <div className="col-lg-12">
-          <div className="hiraola-section_title">
-            <h4>Related Products</h4>
-          </div>
-        </div>
-        <div className="col-lg-12">
-          <div className="hiraola-product_slider-3">
-            {/* Begin Hiraola's Slide Item Area */}
-            <div className="slide-item">
-              <div className="single_product">
-                <div className="product-img">
-                  <a href="single-product.html">
-                    <img
-                      className="primary-img"
-                      src="/assets/images/product/medium-size/1-9.jpg"
-                      alt="Hiraola's Product Image"
-                    />
-                    <img
-                      className="secondary-img"
-                      src="/assets/images/product/medium-size/1-1.jpg"
-                      alt="Hiraola's Product Image"
-                    />
-                  </a>
-                  <span className="sticker-2">Sale</span>
-                  <div className="add-actions">
-                    <ul>
-                      <li>
-                        <a
-                          className="hiraola-add_cart"
-                          href="cart.html"
-                          data-bs-toggle="tooltip"
-                          data-placement="top"
-                          title="Add To Cart"
-                        >
-                          <i className="ion-bag" />
-                        </a>
-                      </li>
-                      <li>
-                        <a
-                          className="hiraola-add_compare"
-                          href="compare.html"
-                          data-bs-toggle="tooltip"
-                          data-placement="top"
-                          title="Compare This Product"
-                        >
-                          <i className="ion-ios-shuffle-strong" />
-                        </a>
-                      </li>
-                      <li
-                        className="quick-view-btn"
-                        data-bs-toggle="modal"
-                        data-bs-target="#exampleModalCenter"
-                      >
-                        <a
-                          href="javascript:void(0)"
-                          data-bs-toggle="tooltip"
-                          data-placement="top"
-                          title="Quick View"
-                        >
-                          <i className="ion-eye" />
-                        </a>
-                      </li>
-                    </ul>
-                  </div>
-                </div>
-                <div className="hiraola-product_content">
-                  <div className="product-desc_info">
-                    <h6>
-                      <a className="product-name" href="single-product.html">
-                        Vitra Sunburst Clock pret...
-                      </a>
-                    </h6>
-                    <div className="price-box">
-                      <span className="new-price">£1199.60</span>
-                    </div>
-                    <div className="additional-add_action">
-                      <ul>
-                        <li>
-                          <a
-                            className="hiraola-add_compare"
-                            href="wishlist.html"
-                            data-bs-toggle="tooltip"
-                            data-placement="top"
-                            title="Add To Wishlist"
-                          >
-                            <i className="ion-android-favorite-outline" />
-                          </a>
-                        </li>
-                      </ul>
-                    </div>
-                    <div className="rating-box">
-                      <ul>
-                        <li>
-                          <i className="fa fa-star-of-david" />
-                        </li>
-                        <li>
-                          <i className="fa fa-star-of-david" />
-                        </li>
-                        <li>
-                          <i className="fa fa-star-of-david" />
-                        </li>
-                        <li>
-                          <i className="fa fa-star-of-david" />
-                        </li>
-                        <li className="silver-color">
-                          <i className="fa fa-star-of-david" />
-                        </li>
-                      </ul>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-            {/* Hiraola's Slide Item Area End Here */}
-            {/* Begin Hiraola's Slide Item Area */}
-            <div className="slide-item">
-              <div className="single_product">
-                <div className="product-img">
-                  <a href="single-product.html">
-                    <img
-                      className="primary-img"
-                      src="/assets/images/product/medium-size/1-2.jpg"
-                      alt="Hiraola's Product Image"
-                    />
-                    <img
-                      className="secondary-img"
-                      src="/assets/images/product/medium-size/1-9.jpg"
-                      alt="Hiraola's Product Image"
-                    />
-                  </a>
-                  <span className="sticker">New</span>
-                  <div className="add-actions">
-                    <ul>
-                      <li>
-                        <a
-                          className="hiraola-add_cart"
-                          href="cart.html"
-                          data-bs-toggle="tooltip"
-                          data-placement="top"
-                          title="Add To Cart"
-                        >
-                          <i className="ion-bag" />
-                        </a>
-                      </li>
-                      <li>
-                        <a
-                          className="hiraola-add_compare"
-                          href="compare.html"
-                          data-bs-toggle="tooltip"
-                          data-placement="top"
-                          title="Compare This Product"
-                        >
-                          <i className="ion-ios-shuffle-strong" />
-                        </a>
-                      </li>
-                      <li
-                        className="quick-view-btn"
-                        data-bs-toggle="modal"
-                        data-bs-target="#exampleModalCenter"
-                      >
-                        <a
-                          href="javascript:void(0)"
-                          data-bs-toggle="tooltip"
-                          data-placement="top"
-                          title="Quick View"
-                        >
-                          <i className="ion-eye" />
-                        </a>
-                      </li>
-                    </ul>
-                  </div>
-                </div>
-                <div className="hiraola-product_content">
-                  <div className="product-desc_info">
-                    <h6>
-                      <a className="product-name" href="single-product.html">
-                        Light Inverted Pendant Qu...
-                      </a>
-                    </h6>
-                    <div className="price-box">
-                      <span className="new-price">£110.00</span>
-                      <span className="old-price">£110.00</span>
-                    </div>
-                    <div className="additional-add_action">
-                      <ul>
-                        <li>
-                          <a
-                            className="hiraola-add_compare"
-                            href="wishlist.html"
-                            data-bs-toggle="tooltip"
-                            data-placement="top"
-                            title="Add To Wishlist"
-                          >
-                            <i className="ion-android-favorite-outline" />
-                          </a>
-                        </li>
-                      </ul>
-                    </div>
-                    <div className="rating-box">
-                      <ul>
-                        <li>
-                          <i className="fa fa-star-of-david" />
-                        </li>
-                        <li>
-                          <i className="fa fa-star-of-david" />
-                        </li>
-                        <li>
-                          <i className="fa fa-star-of-david" />
-                        </li>
-                        <li>
-                          <i className="fa fa-star-of-david" />
-                        </li>
-                        <li>
-                          <i className="fa fa-star-of-david" />
-                        </li>
-                      </ul>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-            {/* Hiraola's Slide Item Area End Here */}
-            {/* Begin Hiraola's Slide Item Area */}
-            <div className="slide-item">
-              <div className="single_product">
-                <div className="product-img">
-                  <a href="single-product.html">
-                    <img
-                      className="primary-img"
-                      src="/assets/images/product/medium-size/1-5.jpg"
-                      alt="Hiraola's Product Image"
-                    />
-                    <img
-                      className="secondary-img"
-                      src="/assets/images/product/medium-size/1-3.jpg"
-                      alt="Hiraola's Product Image"
-                    />
-                  </a>
-                  <span className="sticker">New</span>
-                  <div className="add-actions">
-                    <ul>
-                      <li>
-                        <a
-                          className="hiraola-add_cart"
-                          href="cart.html"
-                          data-bs-toggle="tooltip"
-                          data-placement="top"
-                          title="Add To Cart"
-                        >
-                          <i className="ion-bag" />
-                        </a>
-                      </li>
-                      <li>
-                        <a
-                          className="hiraola-add_compare"
-                          href="compare.html"
-                          data-bs-toggle="tooltip"
-                          data-placement="top"
-                          title="Compare This Product"
-                        >
-                          <i className="ion-ios-shuffle-strong" />
-                        </a>
-                      </li>
-                      <li
-                        className="quick-view-btn"
-                        data-bs-toggle="modal"
-                        data-bs-target="#exampleModalCenter"
-                      >
-                        <a
-                          href="javascript:void(0)"
-                          data-bs-toggle="tooltip"
-                          data-placement="top"
-                          title="Quick View"
-                        >
-                          <i className="ion-eye" />
-                        </a>
-                      </li>
-                    </ul>
-                  </div>
-                </div>
-                <div className="hiraola-product_content">
-                  <div className="product-desc_info">
-                    <h6>
-                      <a className="product-name" href="single-product.html">
-                        JWDA Penant Lamp Brshed
-                      </a>
-                    </h6>
-                    <div className="price-box">
-                      <span className="new-price">£602.00</span>
-                    </div>
-                    <div className="additional-add_action">
-                      <ul>
-                        <li>
-                          <a
-                            className="hiraola-add_compare"
-                            href="wishlist.html"
-                            data-bs-toggle="tooltip"
-                            data-placement="top"
-                            title="Add To Wishlist"
-                          >
-                            <i className="ion-android-favorite-outline" />
-                          </a>
-                        </li>
-                      </ul>
-                    </div>
-                    <div className="rating-box">
-                      <ul>
-                        <li>
-                          <i className="fa fa-star-of-david" />
-                        </li>
-                        <li>
-                          <i className="fa fa-star-of-david" />
-                        </li>
-                        <li>
-                          <i className="fa fa-star-of-david" />
-                        </li>
-                        <li className="silver-color">
-                          <i className="fa fa-star-of-david" />
-                        </li>
-                        <li className="silver-color">
-                          <i className="fa fa-star-of-david" />
-                        </li>
-                      </ul>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-            {/* Hiraola's Slide Item Area End Here */}
-            {/* Begin Hiraola's Slide Item Area */}
-            <div className="slide-item">
-              <div className="single_product">
-                <div className="product-img">
-                  <a href="single-product.html">
-                    <img
-                      className="primary-img"
-                      src="/assets/images/product/medium-size/1-7.jpg"
-                      alt="Hiraola's Product Image"
-                    />
-                    <img
-                      className="secondary-img"
-                      src="/assets/images/product/medium-size/1-6.jpg"
-                      alt="Hiraola's Product Image"
-                    />
-                  </a>
-                  <span className="sticker">New</span>
-                  <div className="add-actions">
-                    <ul>
-                      <li>
-                        <a
-                          className="hiraola-add_cart"
-                          href="cart.html"
-                          data-bs-toggle="tooltip"
-                          data-placement="top"
-                          title="Add To Cart"
-                        >
-                          <i className="ion-bag" />
-                        </a>
-                      </li>
-                      <li>
-                        <a
-                          className="hiraola-add_compare"
-                          href="compare.html"
-                          data-bs-toggle="tooltip"
-                          data-placement="top"
-                          title="Compare This Product"
-                        >
-                          <i className="ion-ios-shuffle-strong" />
-                        </a>
-                      </li>
-                      <li
-                        className="quick-view-btn"
-                        data-bs-toggle="modal"
-                        data-bs-target="#exampleModalCenter"
-                      >
-                        <a
-                          href="javascript:void(0)"
-                          data-bs-toggle="tooltip"
-                          data-placement="top"
-                          title="Quick View"
-                        >
-                          <i className="ion-eye" />
-                        </a>
-                      </li>
-                    </ul>
-                  </div>
-                </div>
-                <div className="hiraola-product_content">
-                  <div className="product-desc_info">
-                    <h6>
-                      <a className="product-name" href="single-product.html">
-                        Suspensions Aplomb Large ...
-                      </a>
-                    </h6>
-                    <div className="price-box">
-                      <span className="new-price">£602.00</span>
-                    </div>
-                    <div className="additional-add_action">
-                      <ul>
-                        <li>
-                          <a
-                            className="hiraola-add_compare"
-                            href="wishlist.html"
-                            data-bs-toggle="tooltip"
-                            data-placement="top"
-                            title="Add To Wishlist"
-                          >
-                            <i className="ion-android-favorite-outline" />
-                          </a>
-                        </li>
-                      </ul>
-                    </div>
-                    <div className="rating-box">
-                      <ul>
-                        <li>
-                          <i className="fa fa-star-of-david" />
-                        </li>
-                        <li>
-                          <i className="fa fa-star-of-david" />
-                        </li>
-                        <li>
-                          <i className="fa fa-star-of-david" />
-                        </li>
-                        <li>
-                          <i className="fa fa-star-of-david" />
-                        </li>
-                        <li className="silver-color">
-                          <i className="fa fa-star-of-david" />
-                        </li>
-                      </ul>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-            {/* Hiraola's Slide Item Area End Here */}
-            {/* Begin Hiraola's Slide Item Area */}
-            <div className="slide-item">
-              <div className="single_product">
-                <div className="product-img">
-                  <a href="single-product.html">
-                    <img
-                      className="primary-img"
-                      src="/assets/images/product/medium-size/1-5.jpg"
-                      alt="Hiraola's Product Image"
-                    />
-                    <img
-                      className="secondary-img"
-                      src="/assets/images/product/medium-size/1-6.jpg"
-                      alt="Hiraola's Product Image"
-                    />
-                  </a>
-                  <span className="sticker-2">Sale</span>
-                  <div className="add-actions">
-                    <ul>
-                      <li>
-                        <a
-                          className="hiraola-add_cart"
-                          href="cart.html"
-                          data-bs-toggle="tooltip"
-                          data-placement="top"
-                          title="Add To Cart"
-                        >
-                          <i className="ion-bag" />
-                        </a>
-                      </li>
-                      <li>
-                        <a
-                          className="hiraola-add_compare"
-                          href="compare.html"
-                          data-bs-toggle="tooltip"
-                          data-placement="top"
-                          title="Compare This Product"
-                        >
-                          <i className="ion-ios-shuffle-strong" />
-                        </a>
-                      </li>
-                      <li
-                        className="quick-view-btn"
-                        data-bs-toggle="modal"
-                        data-bs-target="#exampleModalCenter"
-                      >
-                        <a
-                          href="javascript:void(0)"
-                          data-bs-toggle="tooltip"
-                          data-placement="top"
-                          title="Quick View"
-                        >
-                          <i className="ion-eye" />
-                        </a>
-                      </li>
-                    </ul>
-                  </div>
-                </div>
-                <div className="hiraola-product_content">
-                  <div className="product-desc_info">
-                    <h6>
-                      <a className="product-name" href="single-product.html">
-                        Work Lamp Silver Proin he...
-                      </a>
-                    </h6>
-                    <div className="price-box">
-                      <span className="new-price">£135.20</span>
-                    </div>
-                    <div className="additional-add_action">
-                      <ul>
-                        <li>
-                          <a
-                            className="hiraola-add_compare"
-                            href="wishlist.html"
-                            data-bs-toggle="tooltip"
-                            data-placement="top"
-                            title="Add To Wishlist"
-                          >
-                            <i className="ion-android-favorite-outline" />
-                          </a>
-                        </li>
-                      </ul>
-                    </div>
-                    <div className="rating-box">
-                      <ul>
-                        <li>
-                          <i className="fa fa-star-of-david" />
-                        </li>
-                        <li>
-                          <i className="fa fa-star-of-david" />
-                        </li>
-                        <li className="silver-color">
-                          <i className="fa fa-star-of-david" />
-                        </li>
-                        <li className="silver-color">
-                          <i className="fa fa-star-of-david" />
-                        </li>
-                        <li className="silver-color">
-                          <i className="fa fa-star-of-david" />
-                        </li>
-                      </ul>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-            {/* Hiraola's Slide Item Area End Here */}
-            {/* Begin Hiraola's Slide Item Area */}
-            <div className="slide-item">
-              <div className="single_product">
-                <div className="product-img">
-                  <a href="single-product.html">
-                    <img
-                      className="primary-img"
-                      src="/assets/images/product/medium-size/1-7.jpg"
-                      alt="Hiraola's Product Image"
-                    />
-                    <img
-                      className="secondary-img"
-                      src="/assets/images/product/medium-size/1-8.jpg"
-                      alt="Hiraola's Product Image"
-                    />
-                  </a>
-                  <span className="sticker">New</span>
-                  <div className="add-actions">
-                    <ul>
-                      <li>
-                        <a
-                          className="hiraola-add_cart"
-                          href="cart.html"
-                          data-bs-toggle="tooltip"
-                          data-placement="top"
-                          title="Add To Cart"
-                        >
-                          <i className="ion-bag" />
-                        </a>
-                      </li>
-                      <li>
-                        <a
-                          className="hiraola-add_compare"
-                          href="compare.html"
-                          data-bs-toggle="tooltip"
-                          data-placement="top"
-                          title="Compare This Product"
-                        >
-                          <i className="ion-ios-shuffle-strong" />
-                        </a>
-                      </li>
-                      <li
-                        className="quick-view-btn"
-                        data-bs-toggle="modal"
-                        data-bs-target="#exampleModalCenter"
-                      >
-                        <a
-                          href="javascript:void(0)"
-                          data-bs-toggle="tooltip"
-                          data-placement="top"
-                          title="Quick View"
-                        >
-                          <i className="ion-eye" />
-                        </a>
-                      </li>
-                    </ul>
-                  </div>
-                </div>
-                <div className="hiraola-product_content">
-                  <div className="product-desc_info">
-                    <h6>
-                      <a className="product-name" href="single-product.html">
-                        Work Lamp Silver Proin he...
-                      </a>
-                    </h6>
-                    <div className="price-box">
-                      <span className="new-price">£135.20</span>
-                    </div>
-                    <div className="additional-add_action">
-                      <ul>
-                        <li>
-                          <a
-                            className="hiraola-add_compare"
-                            href="wishlist.html"
-                            data-bs-toggle="tooltip"
-                            data-placement="top"
-                            title="Add To Wishlist"
-                          >
-                            <i className="ion-android-favorite-outline" />
-                          </a>
-                        </li>
-                      </ul>
-                    </div>
-                    <div className="rating-box">
-                      <ul>
-                        <li>
-                          <i className="fa fa-star-of-david" />
-                        </li>
-                        <li>
-                          <i className="fa fa-star-of-david" />
-                        </li>
-                        <li>
-                          <i className="fa fa-star-of-david" />
-                        </li>
-                        <li>
-                          <i className="fa fa-star-of-david" />
-                        </li>
-                        <li>
-                          <i className="fa fa-star-of-david" />
-                        </li>
-                      </ul>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-            {/* Hiraola's Slide Item Area End Here */}
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-  {/* Hiraola's Product Area Two End Here */}
-</>
-    
+      {/* Hiraola's Product Area Two End Here */}
+    </>
   );
-}
+};

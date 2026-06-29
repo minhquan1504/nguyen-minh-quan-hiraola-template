@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { clearCartItems, clearCheckoutItems, formatPrice, getCheckoutItems, saveLastOrder } from "../utils/store";
+import { clearCartItems, clearCheckoutItems, formatPrice, getCheckoutItems, saveLastOrder, getCurrentUser } from "../utils/store";
 
 type CheckoutErrors = {
   firstName?: string;
@@ -14,6 +14,19 @@ type CheckoutErrors = {
 export const Checkout = () => {
   const [errors, setErrors] = useState<CheckoutErrors>({});
   const checkoutItems = useMemo(() => getCheckoutItems(), []);
+  const user = useMemo(() => getCurrentUser(), []);
+
+  useState(() => {
+    // If not logged in, redirect to login page
+    if (!user) {
+      window.history.pushState({}, "", "/login-register.html");
+      window.dispatchEvent(new PopStateEvent("popstate"));
+      setTimeout(() => {
+        window.dispatchEvent(new CustomEvent("show-login-modal"));
+      }, 150);
+    }
+  });
+
   const total = checkoutItems.reduce(
     (sum, item) => sum + item.price * (item.quantity ?? 1),
     0
@@ -50,22 +63,53 @@ export const Checkout = () => {
 
     if (Object.keys(nextErrors).length > 0) return;
 
-    const orderCode = `HJ${Date.now().toString().slice(-6)}`;
-    saveLastOrder({
-      code: orderCode,
-      total,
-      items: checkoutItems,
+    const orderData = {
       customerName: `${firstName} ${lastName}`,
+      email,
       phone,
       paymentMethod,
-      createdAt: new Date().toLocaleString("vi-VN"),
-    });
-    clearCheckoutItems();
-    clearCartItems();
+      items: checkoutItems,
+      total
+    };
 
-    window.history.pushState({}, "", "/thank-you.html");
-    window.dispatchEvent(new PopStateEvent("popstate"));
+    const user = getCurrentUser();
+    const headers: Record<string, string> = { "Content-Type": "application/json" };
+    if (user) {
+      headers["Authorization"] = `Bearer ${user.id}`;
+    }
+
+    fetch("/api/orders", {
+      method: "POST",
+      headers,
+      body: JSON.stringify(orderData)
+    })
+      .then(res => res.json())
+      .then(data => {
+        if (data.success) {
+          saveLastOrder({
+            code: `ORD-${data.order.id.substring(0, 5).toUpperCase()}`,
+            total: total,
+            items: checkoutItems,
+            customerName: `${firstName} ${lastName}`,
+            phone: phone,
+            paymentMethod: paymentMethod === "cod" ? "Cash on Delivery" : paymentMethod === "bank" ? "Bank Transfer" : "Credit / Debit Card",
+            createdAt: new Date(data.order.created_at || data.order.createdAt || new Date()).toLocaleString("vi-VN"),
+          });
+          clearCheckoutItems();
+          clearCartItems();
+
+          window.history.pushState({}, "", "/thank-you.html");
+          window.dispatchEvent(new PopStateEvent("popstate"));
+        } else {
+          alert("Đặt hàng thất bại: " + (data.error || "Lỗi không xác định"));
+        }
+      })
+      .catch(err => {
+        console.error(err);
+        alert("Lỗi kết nối server khi đặt hàng.");
+      });
   };
+
 
   return (
     <>

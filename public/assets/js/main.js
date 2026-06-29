@@ -1,5 +1,26 @@
 (function ($) {
     'use strict';
+
+    // Safe slick override to prevent double-initialization and DOM mismatches with React
+    if ($.fn.slick) {
+        const oldSlick = $.fn.slick;
+        $.fn.slick = function(options, ...args) {
+            if (options && typeof options === 'object') {
+                this.each(function() {
+                    const $this = $(this);
+                    if ($this.hasClass('slick-initialized')) {
+                        try {
+                            oldSlick.call($this, 'unslick');
+                        } catch (e) {
+                            $this.removeClass('slick-slider slick-initialized slick-dotted');
+                        }
+                    }
+                });
+            }
+            return oldSlick.apply(this, [options].concat(args));
+        };
+    }
+
     /*----------------------------------------*/
     /* Hiraola's Newsletter Popup
 /*----------------------------------------*/

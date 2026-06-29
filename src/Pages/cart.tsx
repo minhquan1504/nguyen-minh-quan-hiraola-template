@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { formatPrice, getCartItems, removeCartItem, updateCartItemQuantity, setCheckoutItems, type CartItem } from "../utils/store";
+import { formatPrice, getCartItems, removeCartItem, updateCartItemQuantity, setCheckoutItems, getCurrentUser, type CartItem } from "../utils/store";
 
 function goTo(path: string) {
   window.history.pushState({}, "", path);
@@ -51,6 +51,14 @@ export const Cart = () => {
 
   const handleProceedToCheckout = () => {
     if (items.length === 0) return;
+    const user = getCurrentUser();
+    if (!user) {
+      goTo("/login-register.html");
+      setTimeout(() => {
+        window.dispatchEvent(new CustomEvent("show-login-modal"));
+      }, 150);
+      return;
+    }
     setCheckoutItems(items);
     goTo("/checkout.html");
   };

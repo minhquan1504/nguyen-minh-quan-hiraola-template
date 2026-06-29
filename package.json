@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "start": "node backend/index.js",
     "server": "node backend/index.js",
     "dev:all": "concurrently \"node backend/index.js\" \"vite\"",
     "build": "tsc -b && vite build",
